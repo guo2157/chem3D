@@ -1,8 +1,8 @@
 import { useMemo, useState } from 'react';
 import { Atom, CheckCircle2, ChevronDown, FlaskConical, Search, X } from 'lucide-react';
-import { popularStructureIds, structures } from '../../data/structures';
 import type { CrystalCategory, CrystalStructure } from '../../types/crystal';
 import { useAppStore } from '../../store/useAppStore';
+import { useStructureRegistry } from '../../store/useStructureRegistry';
 
 const CATEGORY_ORDER: CrystalCategory[] = ['ionic', 'covalent', 'metallic', 'basic-lattice', 'molecular', 'mixed'];
 const CATEGORY_LABEL: Record<CrystalCategory, string> = {
@@ -35,21 +35,25 @@ export function ModelLibrary() {
   const [keyword, setKeyword] = useState('');
   const [collapsed, setCollapsed] = useState<Set<CrystalCategory>>(() => new Set());
 
+  const allStructures = useStructureRegistry((state) => state.all);
+
   const filtered = useMemo(() => {
     const normalized = keyword.trim().toLowerCase();
-    if (!normalized) return structures;
-    return structures.filter((structure) => {
+    if (!normalized) return allStructures;
+    return allStructures.filter((structure) => {
       const haystack = [structure.name, structure.shortName, structure.formula, structure.category, ...(structure.aliases ?? [])];
       return haystack.some((value) => value.toLowerCase().includes(normalized));
     });
-  }, [keyword]);
+  }, [keyword, allStructures]);
 
   const groups = useMemo(() => groupByCategory(filtered), [filtered]);
 
-  const popular = useMemo(() => popularStructureIds
-    .map((id) => structures.find((item) => item.id === id))
-    .filter((item): item is NonNullable<typeof item> => Boolean(item)),
-  []);
+  const popular = useMemo(() => {
+    const byId = useStructureRegistry.getState().byId;
+    return ['nacl', 'cscl', 'diamond', 'caf2', 'sc-po', 'bcc-fe', 'fcc-cu', 'zns']
+      .map((id) => byId[id])
+      .filter((item): item is NonNullable<typeof item> => Boolean(item));
+  }, []);
 
   const pickModel = (id: string) => {
     setModel(id);

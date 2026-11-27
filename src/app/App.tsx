@@ -9,8 +9,8 @@ import { Inspector } from '../components/inspector/Inspector';
 import { ClassroomOverlay } from '../components/classroom/ClassroomOverlay';
 import { TipProvider } from '../components/common/Tooltip';
 import { bccLesson } from '../data/lessons';
-import { structureById } from '../data/structures';
 import { useAppStore } from '../store/useAppStore';
+import { useStructureRegistry } from '../store/useStructureRegistry';
 import { useReducedMotion } from '../hooks/useReducedMotion';
 
 function supportsWebGL2(): boolean {
@@ -23,7 +23,7 @@ function supportsWebGL2(): boolean {
 
 export default function App() {
   const store = useAppStore();
-  const structure = structureById(store.modelId);
+  const structure = useStructureRegistry.getState().byId[store.modelId] || useStructureRegistry.getState().byId['nacl'];
   const isTeaching = store.mode === 'teach' || store.mode === 'classroom';
   const reducedMotion = useReducedMotion();
 
