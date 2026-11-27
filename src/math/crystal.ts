@@ -1,4 +1,5 @@
 import type { CrystalStructure, PositionType, RenderedAtom, RenderedBond } from '../types/crystal';
+import { cellVectors, fracToCart } from './lattice';
 
 const EPSILON = 1e-8;
 
@@ -37,7 +38,7 @@ export function generateRenderedAtoms(structure: CrystalStructure, extension: 1 
         frac: [x, y, z],
         positionType,
         contribution: contributionFor(positionType),
-        cart: [x * structure.cell.a, y * structure.cell.b, z * structure.cell.c],
+        cart: fracToCart([x, y, z], cellVectors(structure.cell)),
         equivalentCopies,
       });
     }
