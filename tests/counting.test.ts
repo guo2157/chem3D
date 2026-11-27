@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { buildCountingPhases, type CountingPhase } from '../src/modules/counting';
-import { structureById } from '../src/data/structures';
+import { useStructureRegistry } from '../src/store/useStructureRegistry';
+
+function structureById(id: string) {
+  return useStructureRegistry.getState().byId[id];
+}
 
 /** 从一个 phases 数组中提取总计阶段 */
 function totalPhase(phases: CountingPhase[]) {

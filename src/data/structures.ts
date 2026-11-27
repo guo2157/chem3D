@@ -250,6 +250,7 @@ export const structures: CrystalStructure[] = [
   },
 ];
 
+/** @deprecated 使用 useStructureRegistry.getState().byId[id] 替代，以支持用户自定义结构 */
 export const structureById = (id: string) =>
   structures.find((item) => item.id === id) ?? structures.find((item) => item.id === 'nacl') ?? structures[0];
 

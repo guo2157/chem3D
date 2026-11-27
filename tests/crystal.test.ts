@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { structureById } from '../src/data/structures';
+import { useStructureRegistry } from '../src/store/useStructureRegistry';
+
+function structureById(id: string) {
+  return useStructureRegistry.getState().byId[id];
+}
 import { cellVolume, classifyPosition, computeNearestNeighborBonds, density, generateRenderedAtoms, particleCount } from '../src/math/crystal';
 
 describe('晶体数学模块', () => {
