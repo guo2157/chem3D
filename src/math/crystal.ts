@@ -100,10 +100,19 @@ export function density(structure: CrystalStructure): number {
 }
 
 export function formatFraction(value: number): string {
-  const normalized = value - Math.floor(value);
+  const integerPart = Math.floor(value);
+  const normalized = value - integerPart;
   if (Math.abs(normalized) < EPSILON) return String(Math.round(value));
-  if (Math.abs(normalized - 0.5) < EPSILON) return `${Math.floor(value) ? `${Math.floor(value)}+` : ''}1/2`;
-  if (Math.abs(normalized - 0.25) < EPSILON) return `${Math.floor(value) ? `${Math.floor(value)}+` : ''}1/4`;
-  if (Math.abs(normalized - 0.75) < EPSILON) return `${Math.floor(value) ? `${Math.floor(value)}+` : ''}3/4`;
+  let bestNum = 0, bestDen = 1, bestErr = Infinity;
+  for (let den = 2; den <= 12; den++) {
+    const num = Math.round(normalized * den);
+    if (num <= 0 || num >= den) continue;
+    const err = Math.abs(normalized - num / den);
+    if (err < bestErr) { bestErr = err; bestNum = num; bestDen = den; }
+  }
+  if (bestNum > 0 && bestErr < 1e-6) {
+    const prefix = integerPart ? integerPart + "+" : "";
+    return prefix + bestNum + "/" + bestDen;
+  }
   return value.toFixed(3);
 }

@@ -4,7 +4,7 @@ export type PositionType = 'vertex' | 'edge' | 'face' | 'interior';
 export type DisplayStyle = 'ball-stick' | 'packing' | 'skeleton';
 export type ColoringMode = 'element' | 'position';
 export type AppMode = 'explore' | 'teach' | 'classroom';
-export type CameraPreset = 'textbook' | 'a' | 'b' | 'c' | '110' | '111';
+export type CameraPreset = 'textbook' | 'a' | 'b' | 'c' | '110' | '111' | '100' | '001';
 export type AppearancePreset = 'standard' | 'reference';
 
 export interface CellParameters {

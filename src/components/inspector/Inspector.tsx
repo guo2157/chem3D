@@ -152,7 +152,7 @@ export function Inspector({ structure }: { structure: CrystalStructure }) {
           <section className="calculation-card">
             <span><Tip text="一个晶胞内实际包含的原子数。顶点原子被 8 个晶胞共享记 1/8，棱心记 1/4，面心记 1/2，体内记 1，再乘以各元素的位点个数。">晶胞粒子数</Tip> Z</span>
             <strong>{count}</strong>
-            <p>{structure.id === 'bcc-fe' ? '8 × 1/8 + 1 × 1 = 2' : `唯一位点占有率之和 = ${count}`}</p>
+            <p>{`晶胞内原子等效数 = ${count}`}</p>
             <button
               onClick={() => useAppStore.getState().setCountingStage(0)}
               aria-label="开始粒子计数演示"

@@ -5,7 +5,7 @@ import type { AppearancePreset, CameraPreset, ColoringMode, CrystalStructure, Di
 import { elementColors, elementInk, positionColors } from '../data/structures';
 import { getElementVisualProfile, getVisualProfile } from './renderProfiles';
 import { computeNearestNeighborBonds, generateRenderedAtoms } from '../math/crystal';
-import { cellVectors, fracToCart, toWorld, cellCenter, cellCorners, cellEdges, cellFacePlanes, boundingRadius, type Vec3 } from '../math/lattice';
+import { cellVectors, fracToCart, toWorld, cellCenter, cellCorners, cellEdges, cellFacePlanes, boundingRadius, nearestNeighborDistance, type Vec3 } from '../math/lattice';
 
 export interface SceneOptions {
   extension: 1 | 2 | 3;
@@ -265,8 +265,12 @@ export class SceneManager {
     }
     const info = document.createElement('div');
     info.className = 'coord-label';
-    info.innerHTML = `配位数 <b>${neighbors.length}</b> · ${neighbors[0].distance.toFixed(3)} Å`;
-    info.title = `配位数 = 离中心原子最近的原子个数（共 ${neighbors.length} 个），最近邻距离 ${neighbors[0].distance.toFixed(3)} Å。`;
+    info.appendChild(document.createTextNode('配位数 '));
+    const b = document.createElement('b');
+    b.textContent = String(neighbors.length);
+    info.appendChild(b);
+    info.appendChild(document.createTextNode(' · ' + neighbors[0].distance.toFixed(3) + ' Å'));
+    info.title = '配位数 = 离中心原子最近的原子个数（共 ' + neighbors.length + ' 个），最近邻距离 ' + neighbors[0].distance.toFixed(3) + ' Å。';
     const label = new CSS2DObject(info);
     label.position.copy(centerPos).add(new THREE.Vector3(0, radius * 2.2, 0));
     this.coordGroup.add(label);
@@ -477,8 +481,12 @@ export class SceneManager {
 
   private atomRadius(structure: CrystalStructure, style: DisplayStyle): number {
     if (style === 'packing') {
-      if (structure.id === 'bcc-fe') return Math.sqrt(3) * structure.cell.a / 4;
-      if (structure.id === 'fcc-cu') return Math.sqrt(2) * structure.cell.a / 4;
+      // 对单质结构，堆积半径为最近邻距离 / 2；多元素保留 a/2 行为
+      const isSingleElement = new Set(structure.sites.map((s) => s.element)).size === 1;
+      if (isSingleElement && this.atoms.length > 0) {
+        const dMin = nearestNeighborDistance(this.atoms.map((a) => ({ cart: [a.cart[0], a.cart[1], a.cart[2]] })));
+        if (dMin > 0 && dMin < Infinity) return dMin / 2;
+      }
       return structure.cell.a / 2;
     }
     // 球径略收小：金刚石 / ZnS / CaF₂ 的最近邻间距只有 0.433a，球太大会把键完全遮住。
@@ -579,8 +587,12 @@ export class SceneManager {
     this.content.add(diagonal);
     const labelEl = document.createElement('div');
     labelEl.className = 'diag-label diag-body';
-    labelEl.innerHTML = `体对角线 √3·a = <b>${(Math.sqrt(3) * structure.cell.a).toFixed(3)} Å</b>`;
-    labelEl.title = `立方晶胞体对角线 = √3·a = √3 × ${structure.cell.a} ≈ ${(Math.sqrt(3) * structure.cell.a).toFixed(3)} Å。体心立方中原子沿体对角线相切，故 4r = √3·a。`;
+    const bodyDiagVal = (Math.sqrt(3) * structure.cell.a).toFixed(3);
+    labelEl.appendChild(document.createTextNode('体对角线 √3·a = '));
+    const bb = document.createElement('b');
+    bb.textContent = bodyDiagVal + ' Å';
+    labelEl.appendChild(bb);
+    labelEl.title = '立方晶胞体对角线 = √3·a = √3 × ' + structure.cell.a + ' ≈ ' + bodyDiagVal + ' Å。体心立方中原子沿体对角线相切，故 4r = √3·a。';
     const label = new CSS2DObject(labelEl);
     label.position.copy(start).add(end).multiplyScalar(0.5);
     this.content.add(label);
@@ -620,8 +632,12 @@ export class SceneManager {
       if (!labelDrawn) {
         const labelEl = document.createElement('div');
         labelEl.className = 'diag-label diag-face';
-        labelEl.innerHTML = `面对角线 √2·a = <b>${length.toFixed(3)} Å</b>`;
-        labelEl.title = `立方晶胞面对角线 = √2·a = √2 × ${structure.cell.a} ≈ ${length.toFixed(3)} Å。面心立方中原子沿面对角线相切，故 4r = √2·a。`;
+        const faceDiagVal = length.toFixed(3);
+        labelEl.appendChild(document.createTextNode('面对角线 √2·a = '));
+        const fb = document.createElement('b');
+        fb.textContent = faceDiagVal + ' Å';
+        labelEl.appendChild(fb);
+        labelEl.title = '立方晶胞面对角线 = √2·a = √2 × ' + structure.cell.a + ' ≈ ' + faceDiagVal + ' Å。面心立方中原子沿面对角线相切，故 4r = √2·a。';
         const label = new CSS2DObject(labelEl);
         label.position.copy(origin).add(t.end).multiplyScalar(0.5);
         this.content.add(label);
@@ -746,7 +762,10 @@ export class SceneManager {
       el.style.setProperty('--label-bg', bg);
       el.style.setProperty('--label-ink', ink);
       if (isMuted) el.setAttribute('data-muted', 'true');
-      el.innerHTML = `${atom.element}<sup>${nextIndex}</sup>`;
+      el.textContent = atom.element;
+      const sup = document.createElement('sup');
+      sup.textContent = String(nextIndex);
+      el.appendChild(sup);
       const object = new CSS2DObject(el);
       const position = this.worldPosition(atom, structure, options.extension);
       object.position.set(position.x, position.y + offset, position.z);
