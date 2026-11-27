@@ -1,8 +1,9 @@
 import { useMemo, useState } from 'react';
-import { Atom, CheckCircle2, ChevronDown, FlaskConical, Search, X } from 'lucide-react';
+import { Atom, CheckCircle2, ChevronDown, FlaskConical, Plus, Search, X } from 'lucide-react';
 import type { CrystalCategory, CrystalStructure } from '../../types/crystal';
 import { useAppStore } from '../../store/useAppStore';
 import { useStructureRegistry } from '../../store/useStructureRegistry';
+import { StructureEditor } from './StructureEditor';
 
 const CATEGORY_ORDER: CrystalCategory[] = ['ionic', 'covalent', 'metallic', 'basic-lattice', 'molecular', 'mixed'];
 const CATEGORY_LABEL: Record<CrystalCategory, string> = {
@@ -34,6 +35,7 @@ export function ModelLibrary() {
   const setLeftOpen = useAppStore((state) => state.setLeftOpen);
   const [keyword, setKeyword] = useState('');
   const [collapsed, setCollapsed] = useState<Set<CrystalCategory>>(() => new Set());
+  const [showEditor, setShowEditor] = useState(false);
 
   const allStructures = useStructureRegistry((state) => state.all);
 
@@ -72,11 +74,16 @@ export function ModelLibrary() {
   // 搜索时自动展开全部分组
   const isCollapsed = (category: CrystalCategory) => keyword.trim() === '' && collapsed.has(category);
 
+  if (showEditor) return <StructureEditor onClose={() => setShowEditor(false)} />;
+
   return (
     <aside className="side-panel library-panel" aria-label="晶体模型库">
       <div className="panel-heading">
         <div><span className="eyebrow">模型库</span><h2>选择晶体结构</h2></div>
-        <button className="icon-button mobile-only" aria-label="关闭模型库" onClick={() => setLeftOpen(false)}><X /></button>
+        <div style={{ display: 'flex', gap: 4, alignItems: 'center' }}>
+          <button className="icon-button" aria-label="新建结构" title="新建自定义结构" onClick={() => setShowEditor(true)}><Plus /></button>
+          <button className="icon-button mobile-only" aria-label="关闭模型库" onClick={() => setLeftOpen(false)}><X /></button>
+        </div>
       </div>
       <label className="search-box">
         <Search aria-hidden="true" />
