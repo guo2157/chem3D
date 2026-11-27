@@ -7,7 +7,7 @@ import { elementColors, positionColors } from '../../data/structures';
 import { bccLesson } from '../../data/lessons';
 import { StepPlayer } from '../teaching/StepPlayer';
 import { Narration } from '../teaching/Narration';
-import { buildCountingPhases } from '../../modules/counting';
+import { buildCountingPhasesById } from '../../modules/counting';
 
 function QuickToggle({ label, hint, pressed, onToggle, children }: { label: string; hint?: string; pressed: boolean; onToggle: () => void; children: React.ReactNode }) {
   return (
@@ -22,7 +22,7 @@ function QuickToggle({ label, hint, pressed, onToggle, children }: { label: stri
 function CountingOverlay({ structure }: { structure: CrystalStructure }) {
   const stage = useAppStore((state) => state.countingStage);
   const setStage = useAppStore((state) => state.setCountingStage);
-  const phases = useMemo(() => buildCountingPhases(structure), [structure]);
+  const phases = useMemo(() => buildCountingPhasesById(structure.id), [structure.id]);
   if (stage === null) return null;
   const phase = phases[Math.min(stage, phases.length - 1)];
   const totalStages = phases.length;
@@ -61,7 +61,7 @@ export function CrystalViewport({ structure }: { structure: CrystalStructure }) 
   const [autoRotating, setAutoRotating] = useState(false);
   const [dwellMs, setDwellMsState] = useState(2000);
   const lesson = bccLesson[store.lessonStep];
-  const countingPhases = useMemo(() => buildCountingPhases(structure), [structure]);
+  const countingPhases = useMemo(() => buildCountingPhasesById(structure.id), [structure.id]);
   const focus: PositionType | 'all' = useMemo(() => {
     if (store.mode === 'teach' || store.mode === 'classroom') return lesson.focus ?? 'all';
     if (store.countingStage !== null) {

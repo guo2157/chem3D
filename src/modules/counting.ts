@@ -1,5 +1,6 @@
 import type { CrystalStructure, PositionType } from '../types/crystal';
 import { classifyPosition, contributionFor } from '../math/crystal';
+import { useStructureRegistry } from '../store/useStructureRegistry';
 
 export interface CountingPhase {
   /** 该阶段高亮的位置类型，null 表示汇总阶段 */
@@ -24,6 +25,17 @@ const CONTRIBUTION_FRACTION: Record<PositionType, string> = {
   face: '1/2',
   interior: '1',
 };
+
+/**
+ * 从注册表按 id 查找结构并构建计数阶段（组件侧推荐入口）。
+ */
+export function buildCountingPhasesById(id: string): CountingPhase[] {
+  const structure = useStructureRegistry.getState().byId[id];
+  if (!structure) {
+    throw new Error(`Structure not found in registry: ${id}`);
+  }
+  return buildCountingPhases(structure);
+}
 
 /**
  * 把结构的 unique sites 按 "位置类型 × 占有率" 展开成分步演示所需的阶段。
