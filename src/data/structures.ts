@@ -9,6 +9,9 @@ export const structures: CrystalStructure[] = [
   // ============== 常见离子/共价立方晶体 ==============
   {
     id: 'nacl',
+    schemaVersion: 1,
+    origin: 'builtin' as const,
+    templateId: 'rocksalt',
     version: '1.0.0',
     name: '氯化钠（NaCl）',
     shortName: '氯化钠',
@@ -38,6 +41,9 @@ export const structures: CrystalStructure[] = [
   },
   {
     id: 'cscl',
+    schemaVersion: 1,
+    origin: 'builtin' as const,
+    templateId: 'cscl',
     version: '1.0.0',
     name: '氯化铯（CsCl）',
     shortName: '氯化铯',
@@ -59,6 +65,9 @@ export const structures: CrystalStructure[] = [
   },
   {
     id: 'diamond',
+    schemaVersion: 1,
+    origin: 'builtin' as const,
+    templateId: 'diamond',
     version: '1.0.0',
     name: '金刚石（C）',
     shortName: '金刚石',
@@ -91,6 +100,9 @@ export const structures: CrystalStructure[] = [
   },
   {
     id: 'caf2',
+    schemaVersion: 1,
+    origin: 'builtin' as const,
+    templateId: 'fluorite',
     version: '1.0.0',
     name: '氟化钙（CaF₂，萤石型）',
     shortName: '萤石（CaF₂）',
@@ -130,6 +142,9 @@ export const structures: CrystalStructure[] = [
   },
   {
     id: 'zns',
+    schemaVersion: 1,
+    origin: 'builtin' as const,
+    templateId: 'zincblende',
     version: '1.0.0',
     name: '闪锌矿（ZnS）',
     shortName: '闪锌矿',
@@ -159,6 +174,9 @@ export const structures: CrystalStructure[] = [
   // ============== 基础金属晶体与点阵模型 ==============
   {
     id: 'sc-po',
+    schemaVersion: 1,
+    origin: 'builtin' as const,
+    templateId: 'sc',
     version: '1.0.0',
     name: '简单立方（Po）',
     shortName: '简单立方',
@@ -177,6 +195,9 @@ export const structures: CrystalStructure[] = [
   },
   {
     id: 'bcc-fe',
+    schemaVersion: 1,
+    origin: 'builtin' as const,
+    templateId: 'bcc',
     version: '1.0.0',
     name: '体心立方（α-Fe）',
     shortName: '体心立方',
@@ -203,6 +224,9 @@ export const structures: CrystalStructure[] = [
   },
   {
     id: 'fcc-cu',
+    schemaVersion: 1,
+    origin: 'builtin' as const,
+    templateId: 'fcc',
     version: '1.0.0',
     name: '面心立方（Cu）',
     shortName: '面心立方',
