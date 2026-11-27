@@ -1,13 +1,14 @@
 import { chromium } from 'playwright-core';
 import fs from 'node:fs/promises';
 
+const shotDir = process.env.CHEM3D_SHOT_DIR ?? 'docs/screenshots';
 const browser = await chromium.launch({
-  executablePath: 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
+  executablePath: process.env.CHEM3D_BROWSER ?? 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
   headless: true,
   args: ['--enable-webgl', '--ignore-gpu-blocklist'],
 });
 
-await fs.mkdir('docs/screenshots', { recursive: true });
+await fs.mkdir(shotDir, { recursive: true });
 const report = [];
 
 async function inspectOverlaps(page, selectors) {
@@ -69,7 +70,7 @@ for (const viewport of [
 
   const metricsExplore = await readMetrics(page);
   const overlapsExplore = await inspectOverlaps(page, ['.quick-toolbar', '.camera-controls', '.legend', '.axis-widget', '.viewport-hint', '.mode-switch']);
-  await page.screenshot({ path: `docs/screenshots/${viewport.name}-explore.png`, fullPage: true });
+  await page.screenshot({ path: `${shotDir}/${viewport.name}-explore.png`, fullPage: true });
 
   // Pick an atom
   const viewportBox = await page.locator('.viewport').boundingBox();
@@ -93,7 +94,7 @@ for (const viewport of [
   await page.waitForTimeout(400);
   const teachMetrics = await readMetrics(page);
   const overlapsTeach = await inspectOverlaps(page, ['.quick-toolbar', '.step-player', '.lesson-caption', '.camera-controls', '.legend', '.axis-widget', '.mode-switch']);
-  await page.screenshot({ path: `docs/screenshots/${viewport.name}-teach.png`, fullPage: true });
+  await page.screenshot({ path: `${shotDir}/${viewport.name}-teach.png`, fullPage: true });
 
   // Try advancing a step via keyboard
   await page.keyboard.press('ArrowRight');
@@ -114,7 +115,7 @@ for (const viewport of [
   await page.waitForTimeout(400);
   const classroomMetrics = await readMetrics(page);
   const overlapsClass = await inspectOverlaps(page, ['.quick-toolbar', '.classroom-header', '.classroom-caption', '.classroom-tools', '.classroom-player']);
-  await page.screenshot({ path: `docs/screenshots/${viewport.name}-classroom.png`, fullPage: true });
+  await page.screenshot({ path: `${shotDir}/${viewport.name}-classroom.png`, fullPage: true });
 
   report.push({
     viewport: `${viewport.name} ${viewport.width}x${viewport.height}`,

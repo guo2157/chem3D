@@ -31,3 +31,6 @@ Thumbs.db
 .cache/
 .parcel-cache/
 coverage/
+
+# 视觉对比基线截图（本地生成，不提交）
+docs/screenshots/baseline/
