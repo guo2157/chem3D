@@ -5,6 +5,7 @@ import type { AppearancePreset, CameraPreset, ColoringMode, CrystalStructure, Di
 import { elementColors, elementInk, positionColors } from '../data/structures';
 import { getElementVisualProfile, getVisualProfile } from './renderProfiles';
 import { computeNearestNeighborBonds, generateRenderedAtoms } from '../math/crystal';
+import { cellVectors, fracToCart, toWorld, cellCenter, cellCorners, cellEdges, cellFacePlanes, boundingRadius, type Vec3 } from '../math/lattice';
 
 export interface SceneOptions {
   extension: 1 | 2 | 3;
@@ -330,15 +331,15 @@ export class SceneManager {
     const isReference = options.appearancePreset === 'reference';
     const baseRadius = this.atomRadius(structure, options.displayStyle);
     const sphere = new THREE.SphereGeometry(1, window.innerWidth < 768 ? 20 : 32, window.innerWidth < 768 ? 14 : 24);
-    const half = options.extension * structure.cell.a / 2;
-    const clippingPlanes = options.truncate ? [
-      new THREE.Plane(new THREE.Vector3(1, 0, 0), half),
-      new THREE.Plane(new THREE.Vector3(-1, 0, 0), half),
-      new THREE.Plane(new THREE.Vector3(0, 1, 0), half),
-      new THREE.Plane(new THREE.Vector3(0, -1, 0), half),
-      new THREE.Plane(new THREE.Vector3(0, 0, 1), half),
-      new THREE.Plane(new THREE.Vector3(0, 0, -1), half),
-    ] : [];
+    const clippingPlanes: THREE.Plane[] = [];
+    if (options.truncate) {
+      const cellMat = cellVectors(structure.cell);
+      const facePlanes = cellFacePlanes(cellMat, options.extension);
+      for (const fp of facePlanes) {
+        const nw = toWorld(fp.normal);
+        clippingPlanes.push(new THREE.Plane(new THREE.Vector3(nw[0], nw[1], nw[2]), fp.constant));
+      }
+    }
     const grouped = new Map<string, { color: string; radiusScale: number; atoms: RenderedAtom[] }>();
     for (const atom of this.atoms) {
       const color = this.atomColor(atom, options);
@@ -494,15 +495,24 @@ export class SceneManager {
   }
 
   private worldPosition(atom: RenderedAtom, structure: CrystalStructure, extension: number): THREE.Vector3 {
-    const cx = extension * structure.cell.a / 2;
-    const cy = extension * structure.cell.b / 2;
-    const cz = extension * structure.cell.c / 2;
-    return new THREE.Vector3(atom.cart[0] - cx, atom.cart[2] - cz, atom.cart[1] - cy);
+    const center = cellCenter(cellVectors(structure.cell), extension);
+    const w = toWorld([atom.cart[0] - center[0], atom.cart[1] - center[1], atom.cart[2] - center[2]]);
+    return new THREE.Vector3(w[0], w[1], w[2]);
   }
 
   private buildCells(structure: CrystalStructure, extension: number, highContrast: boolean, appearance: AppearancePreset = 'standard'): void {
-    const a = structure.cell.a;
+    const cellMat = cellVectors(structure.cell);
+    const edges = cellEdges(cellMat, extension);
+    const center = cellCenter(cellMat, extension);
     const isReference = appearance === 'reference';
+
+    // 将晶体棱映射为 world 线段
+    const toVec3 = (v: Vec3): THREE.Vector3 => {
+      const w = toWorld([v[0] - center[0], v[1] - center[1], v[2] - center[2]]);
+      return new THREE.Vector3(w[0], w[1], w[2]);
+    };
+    const worldEdges = edges.map(([s, e]) => [toVec3(s), toVec3(e)] as [THREE.Vector3, THREE.Vector3]);
+
     if (!isReference) {
       const lineMaterial = new THREE.LineBasicMaterial({
         color: highContrast ? 0x0f172a : 0x475569,
@@ -510,46 +520,22 @@ export class SceneManager {
         opacity: highContrast ? 0.95 : 0.75,
         linewidth: highContrast ? 3 : 2,
       });
-      for (let i = 0; i < extension; i++) for (let j = 0; j < extension; j++) for (let k = 0; k < extension; k++) {
-        const edges = new THREE.EdgesGeometry(new THREE.BoxGeometry(a, a, a));
-        const lines = new THREE.LineSegments(edges, lineMaterial);
-        lines.position.set((i + 0.5) * a - extension * a / 2, (k + 0.5) * a - extension * a / 2, (j + 0.5) * a - extension * a / 2);
-        this.content.add(lines);
+      // 用 LineSegments 画线——先把所有端点展平成 BufferGeometry
+      const allPoints: number[] = [];
+      for (const [s, e] of worldEdges) {
+        allPoints.push(s.x, s.y, s.z, e.x, e.y, e.z);
       }
+      const lineGeo = new THREE.BufferGeometry();
+      lineGeo.setAttribute('position', new THREE.Float32BufferAttribute(allPoints, 3));
+      this.content.add(new THREE.LineSegments(lineGeo, lineMaterial));
       return;
     }
+
     const profile = getVisualProfile(structure.id, appearance);
-    const edgeRadius = a * 0.045 * profile.cellEdgeRadiusScale;
+    const aMin = Math.min(structure.cell.a, structure.cell.b, structure.cell.c);
+    const edgeRadius = aMin * 0.045 * profile.cellEdgeRadiusScale;
     const edgeColor = profile.cellEdgeColor;
-    const edgeSet = new Set();
-    const segments: [THREE.Vector3, THREE.Vector3][] = [];
-    const key = (x: number, y: number, z: number) => x.toFixed(6) + ',' + y.toFixed(6) + ',' + z.toFixed(6);
-    const addEdge = (p1: THREE.Vector3, p2: THREE.Vector3) => {
-      const k1 = key(p1.x, p1.y, p1.z);
-      const k2 = key(p2.x, p2.y, p2.z);
-      const ek = k1 < k2 ? k1 + '|' + k2 : k2 + '|' + k1;
-      if (edgeSet.has(ek)) return;
-      edgeSet.add(ek);
-      segments.push([p1.clone(), p2.clone()]);
-    };
-    for (let ix = 0; ix <= extension; ix++) {
-      for (let iy = 0; iy <= extension; iy++) {
-        for (let iz = 0; iz <= extension; iz++) {
-          const x = (ix - extension / 2) * a;
-          const y = (iy - extension / 2) * a;
-          const z = (iz - extension / 2) * a;
-          if (ix < extension) {
-            addEdge(new THREE.Vector3(x, z, y), new THREE.Vector3(x + a, z, y));
-          }
-          if (iy < extension) {
-            addEdge(new THREE.Vector3(x, z, y), new THREE.Vector3(x, z, y + a));
-          }
-          if (iz < extension) {
-            addEdge(new THREE.Vector3(x, z, y), new THREE.Vector3(x, z + a, y));
-          }
-        }
-      }
-    }
+    const segments = worldEdges
     if (segments.length === 0) return;
     const cylGeo = new THREE.CylinderGeometry(1, 1, 1, window.innerWidth < 768 ? 6 : 10, 1, false);
     this.bondResources.push(cylGeo);
@@ -649,17 +635,33 @@ export class SceneManager {
    * 原点贴在立方体的近下左角（- half），轴线指向 +a / +b / +c。
    */
   private buildAxes(structure: CrystalStructure, extension: number): void {
-    const half = extension * structure.cell.a / 2;
-    const length = structure.cell.a * extension * 0.55;
-    // scene mapping: sceneX=a, sceneY=c, sceneZ=b
-    const origin = new THREE.Vector3(-half - 0.15, -half - 0.15, -half - 0.15);
+    const cellMat = cellVectors(structure.cell);
+    const center = cellCenter(cellMat, extension);
+    // 使用通用向量长度作为基线
+    const aLen = Math.hypot(cellMat[0][0], cellMat[0][1], cellMat[0][2]);
+    const bLen = Math.hypot(cellMat[1][0], cellMat[1][1], cellMat[1][2]);
+    const cLen = Math.hypot(cellMat[2][0], cellMat[2][1], cellMat[2][2]);
+    const baseLen = Math.min(aLen, bLen, cLen);
+    const arrowLen = baseLen * extension * 0.55;
+
+    // 原点取晶胞原点角（经过 toWorld 映射和居中）
+    const corner0 = cellCorners(cellMat, extension).find(() => true)!;
+    const wOrig0 = toWorld([corner0[0] - center[0], corner0[1] - center[1], corner0[2] - center[2]]);
+    const origin = new THREE.Vector3(wOrig0[0], wOrig0[1], wOrig0[2]).add(
+      new THREE.Vector3(-0.15, -0.15, -0.15),
+    );
+
+    // 方向：沿 toWorld 后的晶胞向量方向
+    const aw = toWorld(cellMat[0]);
+    const bw = toWorld(cellMat[1]);
+    const cw = toWorld(cellMat[2]);
     const axes: { dir: THREE.Vector3; color: number; letter: string }[] = [
-      { dir: new THREE.Vector3(1, 0, 0), color: 0xdc2626, letter: 'a' }, // 红
-      { dir: new THREE.Vector3(0, 0, 1), color: 0x15803d, letter: 'b' }, // 绿 (sceneZ=b)
-      { dir: new THREE.Vector3(0, 1, 0), color: 0x2563eb, letter: 'c' }, // 蓝 (sceneY=c)
+      { dir: new THREE.Vector3(aw[0], aw[1], aw[2]).normalize(), color: 0xdc2626, letter: 'a' },
+      { dir: new THREE.Vector3(bw[0], bw[1], bw[2]).normalize(), color: 0x15803d, letter: 'b' },
+      { dir: new THREE.Vector3(cw[0], cw[1], cw[2]).normalize(), color: 0x2563eb, letter: 'c' },
     ];
     for (const axis of axes) {
-      const arrow = new THREE.ArrowHelper(axis.dir, origin, length, axis.color, length * 0.18, length * 0.1);
+      const arrow = new THREE.ArrowHelper(axis.dir, origin, arrowLen, axis.color, arrowLen * 0.18, arrowLen * 0.1);
       (arrow.line.material as THREE.LineBasicMaterial).linewidth = 2;
       this.content.add(arrow);
     }
@@ -763,14 +765,21 @@ export class SceneManager {
   /** 计算给定预设的相机目标位置、up 向量和观察中心 */
   private computeCameraPosition(preset: CameraPreset): { position: THREE.Vector3; up: THREE.Vector3; target: THREE.Vector3 } {
     if (!this.structure || !this.options) throw new Error('No structure set');
-    const distance = this.structure.cell.a * this.options.extension * 4.5;
-    const directions: Record<CameraPreset, THREE.Vector3> = {
+    const cellMat = cellVectors(this.structure.cell);
+    const distance = boundingRadius(cellMat, this.options.extension) * 4.5;
+
+    // 晶胞向量经 toWorld 映射到世界方向
+    const aw = toWorld(cellMat[0]);
+    const bw = toWorld(cellMat[1]); // (0, 0, −1)（原 b 经 toWorld 后）
+    const cw = toWorld(cellMat[2]); // (0, 1, 0)（原 c 经 toWorld 后）
+
+    const directions: Record<string, THREE.Vector3> = {
       textbook: new THREE.Vector3(1.1, 0.85, 1.3),
-      a: new THREE.Vector3(1, 0, 0),
-      b: new THREE.Vector3(0, 0, 1),
-      c: new THREE.Vector3(0, 1, 0),
-      '110': new THREE.Vector3(1, 0, 1),
-      '111': new THREE.Vector3(1, 1, 1),
+      a: new THREE.Vector3(aw[0], aw[1], aw[2]),
+      b: new THREE.Vector3(bw[0], bw[1], bw[2]),
+      c: new THREE.Vector3(cw[0], cw[1], cw[2]),
+      '110': new THREE.Vector3(aw[0] + bw[0], aw[1] + bw[1], aw[2] + bw[2]),
+      '111': new THREE.Vector3(aw[0] + bw[0] + cw[0], aw[1] + bw[1] + cw[1], aw[2] + bw[2] + cw[2]),
     };
     const position = directions[preset].clone().normalize().multiplyScalar(distance);
     const target = new THREE.Vector3(0, 0, 0);
@@ -787,7 +796,7 @@ export class SceneManager {
 
   private applyCameraPreset(animated = true): void {
     if (!this.structure || !this.options) return;
-    const distance = this.structure.cell.a * this.options.extension * 4.5;
+    const distance = boundingRadius(cellVectors(this.structure.cell), this.options.extension) * 4.5;
     this.controls.maxDistance = Math.max(40, distance * 2);
     const { position, up, target } = this.computeCameraPosition(this.cameraPreset);
     if (animated) {
@@ -842,7 +851,9 @@ export class SceneManager {
     this.perspective.aspect = width / height;
     this.perspective.updateProjectionMatrix();
     // 立方体投影后对角线可达 √3·a ≈ 1.73a，半高取 1.05a 才不会在正交视图里裁切晶胞。
-    const span = (this.structure?.cell.a ?? 3) * (this.options?.extension ?? 1) * 1.05;
+    const span = this.structure && this.options
+      ? boundingRadius(cellVectors(this.structure.cell), this.options.extension) * 2.2
+      : 3.15;
     this.orthographic.left = -span * width / height;
     this.orthographic.right = span * width / height;
     this.orthographic.top = span;
