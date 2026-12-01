@@ -8,6 +8,7 @@ import { elementBySymbol } from '../../data/elements';
 import { useAppStore } from '../../store/useAppStore';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
 import { Tip } from '../common/Tooltip';
+import { ElectronConfiguration } from './electron/ElectronConfiguration';
 
 /** Å（埃）单位说明，多处复用。 */
 const ANGSTROM_TIP = 'Å 是长度单位"埃"（Ångström）：1 Å = 10⁻¹⁰ m = 0.1 nm = 100 pm，常用于描述原子尺度的距离。';
@@ -129,6 +130,7 @@ export function Inspector({ structure }: { structure: CrystalStructure }) {
   return (
     <aside className="side-panel inspector-panel" aria-label="观察、分析与计算工具">
       <AtomCard />
+      {store.selectedAtom && <ElectronConfiguration element={store.selectedAtom.element} />}
       <Tabs.Root value={store.inspectorTab} onValueChange={(value) => store.setInspectorTab(value as typeof store.inspectorTab)} className="inspector-tabs">
         <Tabs.List className="tabs-list" aria-label="工具分类">
           <Tabs.Trigger value="observe"><Eye />观察</Tabs.Trigger>

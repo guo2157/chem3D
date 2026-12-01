@@ -1,0 +1,846 @@
+/* 电子结构区域样式：沿用全局设计 Token，不引入独立配色体系 */
+
+.electron-panel {
+  margin: 12px;
+  padding: 13px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.electron-panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.electron-panel-header h3 {
+  margin: 0;
+  font-size: 13px;
+}
+
+.electron-panel-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  color: var(--text-2);
+  font-size: 12px;
+}
+
+.electron-panel-toggle:hover {
+  color: var(--primary);
+  border-color: color-mix(in srgb, var(--primary) 40%, var(--border));
+}
+
+.electron-panel-toggle svg {
+  width: 14px;
+  height: 14px;
+  transition: transform 160ms ease;
+}
+
+.electron-panel-toggle[aria-expanded="true"] svg {
+  transform: rotate(90deg);
+}
+
+.electron-panel-body {
+  margin-top: 12px;
+  animation: electron-fade-in 180ms ease;
+}
+
+@keyframes electron-fade-in {
+  from { opacity: 0; transform: translateY(-2px); }
+  to { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .electron-panel-body { animation: none; }
+  .electron-panel-toggle svg { transition: none; }
+}
+
+/* ---------- 元素信息头 ---------- */
+
+.element-hero {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 12px;
+  align-items: center;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border);
+}
+
+.element-hero-symbol {
+  width: 62px;
+  height: 62px;
+  display: grid;
+  place-items: center;
+  border: 1px solid color-mix(in srgb, var(--element-color, var(--primary)) 45%, var(--border));
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--element-color, var(--primary)) 12%, var(--surface));
+  color: var(--text);
+  font: 700 26px/1 var(--font-num);
+}
+
+.element-hero-main { min-width: 0; }
+
+.element-hero-name {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.element-hero-name strong { font-size: 16px; }
+
+.element-hero-name small {
+  color: var(--text-3);
+  font-size: 12px;
+}
+
+.element-hero-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-top: 6px;
+  color: var(--text-2);
+  font-size: 12px;
+}
+
+.element-kind-tag {
+  display: inline-flex;
+  align-items: center;
+  min-height: 20px;
+  padding: 0 7px;
+  border-radius: 999px;
+  background: var(--primary-soft);
+  color: var(--primary);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+/* ---------- 电子层分布数值 ---------- */
+
+.shell-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 12px;
+}
+
+.shell-chip {
+  min-width: 56px;
+  flex: 1 1 56px;
+  padding: 7px 4px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  text-align: center;
+}
+
+.shell-chip span {
+  display: block;
+  color: var(--text-3);
+  font-size: 11px;
+}
+
+.shell-chip strong {
+  display: block;
+  margin-top: 2px;
+  font: 650 17px/1.2 var(--font-num);
+}
+
+.shell-chip em {
+  display: block;
+  width: 18px;
+  height: 3px;
+  margin: 5px auto 0;
+  border-radius: 999px;
+  background: var(--shell-color, var(--border));
+}
+
+/* ---------- 电子排布式 ---------- */
+
+.configuration-block {
+  margin-top: 12px;
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+}
+
+.configuration-block > span {
+  display: block;
+  margin-bottom: 4px;
+  color: var(--text-3);
+  font-size: 11px;
+}
+
+.configuration-text {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 7px;
+  font: 600 13px/1.7 var(--font-num);
+  color: var(--text);
+}
+
+.configuration-text sup {
+  font-size: 0.72em;
+  vertical-align: super;
+  line-height: 0;
+}
+
+.configuration-shorthand {
+  margin-top: 6px;
+  color: var(--text-2);
+  font: 12px/1.6 var(--font-num);
+  word-break: break-word;
+}
+
+.configuration-facts {
+  display: flex;
+  gap: 14px;
+  flex-wrap: wrap;
+  margin: 10px 0 0;
+  color: var(--text-2);
+  font-size: 12px;
+}
+
+.configuration-facts b {
+  color: var(--text);
+  font-family: var(--font-num);
+}
+
+/* ---------- 空状态 ---------- */
+
+.electron-empty {
+  margin-top: 10px;
+  padding: 14px 12px;
+  border: 1px dashed var(--border);
+  border-radius: var(--radius-sm);
+  color: var(--text-3);
+  font-size: 12px;
+  text-align: center;
+}
+
+.electron-data-note {
+  margin: 10px 0 0;
+  color: var(--text-3);
+  font-size: 11px;
+  line-height: 1.6;
+}
+
+/* ---------- 电子层 SVG ---------- */
+
+.shell-diagram {
+  width: 100%;
+  max-width: 264px;
+  height: auto;
+  display: block;
+  margin: 12px auto 0;
+  overflow: visible;
+}
+
+.shell-svg-label {
+  fill: var(--text-3);
+  font-size: 9px;
+  font-family: var(--font-sans);
+}
+
+.shell-svg-nucleus-text {
+  fill: var(--text);
+  font-family: var(--font-num);
+  font-weight: 700;
+}
+
+/* ---------- 轨道排布图 ---------- */
+
+.orbital-diagram {
+  margin-top: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.orbital-row {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) 32px;
+  gap: 8px;
+  align-items: center;
+  padding: 5px 8px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+}
+
+.orbital-row:hover {
+  background: color-mix(in srgb, var(--primary) 6%, var(--surface-2));
+}
+
+.orbital-label {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 1px;
+}
+
+.orbital-label strong {
+  font: 650 13px/1.2 var(--font-num);
+  color: var(--text);
+}
+
+.orbital-label small {
+  color: var(--text-3);
+  font-size: 9px;
+  font-family: var(--font-num);
+}
+
+.orbital-boxes {
+  display: flex;
+  gap: 3px;
+  justify-content: center;
+}
+
+.orbital-box {
+  width: 36px;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  border: 1.4px solid var(--border);
+  border-radius: 5px;
+  background: var(--surface);
+  transition: border-color 180ms ease, background 180ms ease;
+}
+
+.orbital-box.filled {
+  border-color: color-mix(in srgb, var(--primary) 50%, var(--border));
+  background: color-mix(in srgb, var(--primary) 7%, var(--surface));
+}
+
+.orbital-box.paired {
+  border-color: var(--primary);
+  background: var(--primary-soft);
+}
+
+.orbital-arrow {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 13px;
+  font-size: 14px;
+  line-height: 1;
+  user-select: none;
+}
+
+.orbital-arrow[data-spin="up"] { color: var(--primary); }
+
+.orbital-arrow[data-spin="down"] {
+  color: var(--warning);
+  margin-top: -2px;
+}
+
+.orbital-count {
+  text-align: center;
+  font: 600 12px/1 var(--font-num);
+  color: var(--text-2);
+}
+
+/* ---------- 电子填充动画控制 ---------- */
+
+.orbital-animation-controls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 12px;
+  flex-wrap: wrap;
+}
+
+.orbital-animation-controls button {
+  min-width: 32px;
+  min-height: 32px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--text-2);
+  font-size: 12px;
+  transition: background 140ms ease, color 140ms ease, border-color 140ms ease;
+}
+
+.orbital-animation-controls button:hover {
+  color: var(--primary);
+  border-color: color-mix(in srgb, var(--primary) 40%, var(--border));
+}
+
+.orbital-animation-controls button:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.orbital-animation-controls svg {
+  width: 15px;
+  height: 15px;
+}
+
+.orbital-step-counter {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 56px;
+  padding: 4px 6px;
+  color: var(--text-2);
+  font: 650 12px var(--font-num);
+}
+
+/* 当前填充步骤中的轨道行高亮 */
+
+.orbital-row[data-active="true"] {
+  border: 1px solid color-mix(in srgb, var(--primary) 45%, var(--border));
+  background: color-mix(in srgb, var(--primary) 10%, var(--surface-2));
+}
+
+.orbital-row[data-active="true"] .orbital-box.filled {
+  border-color: var(--primary);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .orbital-box { transition: none; }
+  .orbital-animation-controls button { transition: none; }
+}
+
+/* ---------- 3D 原子模型 ---------- */
+
+.atom-3d-viewer {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.atom-3d-canvas {
+  width: 100%;
+  aspect-ratio: 1/1;
+  max-width: 312px;
+  display: block;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: radial-gradient(circle at center, var(--surface), var(--surface-2));
+  cursor: grab;
+  touch-action: none;
+}
+
+.atom-3d-canvas:active {
+  cursor: grabbing;
+}
+
+.atom-3d-controls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.atom-3d-controls button {
+  min-width: 32px;
+  min-height: 32px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--text-2);
+  font-size: 12px;
+  transition: background 140ms ease, color 140ms ease, border-color 140ms ease;
+}
+
+.atom-3d-controls button:hover {
+  color: var(--primary);
+  border-color: color-mix(in srgb, var(--primary) 40%, var(--border));
+}
+
+.atom-3d-controls svg {
+  width: 15px;
+  height: 15px;
+}
+
+.atom-3d-shell-toggles {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.atom-shell-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--text-3);
+  font-size: 12px;
+  transition: background 140ms ease, color 140ms ease, border-color 140ms ease;
+}
+
+.atom-shell-toggle.active {
+  color: var(--primary);
+  border-color: color-mix(in srgb, var(--primary) 45%, var(--border));
+  background: var(--primary-soft);
+  font-weight: 600;
+}
+
+.shell-toggle-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .atom-3d-canvas { cursor: auto; }
+  .atom-3d-controls button { transition: none; }
+  .atom-shell-toggle { transition: none; }
+}
+
+/* ---------- 离子对比 ---------- */
+
+.ion-compare {
+  margin-top: 12px;
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+}
+
+.ion-mode-toggle {
+  display: flex;
+  gap: 5px;
+  margin-bottom: 10px;
+  flex-wrap: wrap;
+}
+
+.ion-mode-toggle button {
+  min-width: 56px;
+  padding: 6px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--text-2);
+  font-size: 13px;
+  font-weight: 600;
+  text-align: center;
+  transition: background 140ms ease, color 140ms ease, border-color 140ms ease;
+}
+
+.ion-mode-toggle button small {
+  display: block;
+  color: var(--text-3);
+  font-size: 10px;
+  font-weight: 400;
+}
+
+.ion-mode-toggle button[aria-pressed="true"] {
+  color: var(--primary);
+  border-color: color-mix(in srgb, var(--primary) 50%, var(--border));
+  background: var(--primary-soft);
+}
+
+.ion-mode-toggle button[disabled] {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.ion-change-note {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-top: 10px;
+  padding: 8px 10px;
+  border: 1px solid color-mix(in srgb, var(--primary) 35%, var(--border));
+  border-radius: var(--radius-sm);
+  background: var(--primary-soft);
+  color: var(--text);
+  font: 600 12px/1.7 var(--font-num);
+}
+
+/* ---------- NaCl 电子转移教学动画 ---------- */
+
+.electron-transfer {
+  margin-top: 12px;
+  padding: 12px;
+  border: 1px solid color-mix(in srgb, var(--primary) 35%, var(--border));
+  border-radius: var(--radius);
+  background: var(--primary-soft);
+}
+
+.electron-transfer h4 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 10px;
+  font-size: 13px;
+  color: var(--primary);
+}
+
+.electron-transfer h4 svg {
+  width: 16px;
+  height: 16px;
+}
+
+.transfer-diagram {
+  width: 100%;
+  height: auto;
+  display: block;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  overflow: visible;
+}
+
+.transfer-step-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+  font-size: 13px;
+  font-weight: 650;
+  color: var(--text);
+}
+
+.step-badge {
+  display: inline-flex;
+  align-items: center;
+  min-height: 20px;
+  padding: 0 7px;
+  border-radius: 999px;
+  background: var(--primary);
+  color: var(--on-primary);
+  font-size: 11px;
+}
+
+.transfer-desc {
+  margin: 6px 0 0;
+  color: var(--text-2);
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+.transfer-controls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 12px;
+  flex-wrap: wrap;
+}
+
+.transfer-controls button {
+  min-width: 32px;
+  min-height: 32px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--text-2);
+  font-size: 12px;
+  transition: background 140ms ease, color 140ms ease;
+}
+
+.transfer-controls button:hover {
+  color: var(--primary);
+  border-color: color-mix(in srgb, var(--primary) 40%, var(--border));
+}
+
+.transfer-controls button:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .electron-transfer .transfer-desc { animation: none; }
+}
+
+/* ---------- 元素详细属性 ---------- */
+
+.element-properties {
+  margin-top: 12px;
+}
+
+.properties-toggle {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 0;
+  border: 0;
+  border-top: 1px solid var(--border);
+  background: transparent;
+  color: var(--text-2);
+  font-size: 12px;
+  text-align: left;
+  transition: color 140ms ease;
+}
+
+.properties-toggle:hover {
+  color: var(--primary);
+}
+
+.properties-toggle svg {
+  width: 14px;
+  height: 14px;
+  transition: transform 160ms ease;
+}
+
+.properties-toggle[aria-expanded="true"] svg {
+  transform: rotate(90deg);
+}
+
+.properties-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  margin: 0;
+  padding: 0 0 4px;
+  animation: electron-fade-in 180ms ease;
+}
+
+.prop-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 0;
+  border-top: 1px dashed var(--border);
+}
+
+.prop-row:first-child {
+  border-top: 0;
+}
+
+.prop-label {
+  color: var(--text-3);
+  font-size: 12px;
+  flex-shrink: 0;
+}
+
+.prop-value {
+  color: var(--text);
+  font: 650 12px/1.4 var(--font-num);
+  text-align: right;
+}
+
+.prop-value.missing {
+  color: var(--text-3);
+  font-weight: 400;
+}
+
+.prop-value small {
+  color: var(--text-3);
+  font-weight: 400;
+  font-size: 10px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .properties-toggle svg { transition: none; }
+  .properties-list { animation: none; }
+}
+
+/* ---------- 同位素信息 ---------- */
+
+.isotope-section {
+  margin-top: 8px;
+}
+
+.isotope-table {
+  width: 100%;
+  margin-top: 8px;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+
+.isotope-table th {
+  padding: 5px 10px;
+  border-bottom: 1.5px solid var(--border);
+  color: var(--text-3);
+  font-size: 11px;
+  font-weight: 600;
+  text-align: left;
+}
+
+.isotope-table td {
+  padding: 5px 10px;
+  border-top: 1px solid var(--border);
+  color: var(--text);
+}
+
+.isotope-mass {
+  font: 650 13px/1.4 var(--font-num);
+}
+
+.isotope-mass sup {
+  font-size: 0.72em;
+  vertical-align: super;
+  line-height: 0;
+}
+
+.isotope-abundance {
+  font: 600 12px/1.4 var(--font-num);
+}
+
+.isotope-stability {
+  font-size: 11px;
+}
+
+.stable-badge {
+  display: inline-flex;
+  align-items: center;
+  min-height: 18px;
+  padding: 0 7px;
+  border-radius: 999px;
+  background: var(--primary-soft);
+  color: var(--primary);
+  font-size: 10px;
+  font-weight: 650;
+}
+
+.radioactive-badge {
+  display: inline-flex;
+  align-items: center;
+  min-height: 18px;
+  padding: 0 7px;
+  border-radius: 999px;
+  background: #fef2f2;
+  color: var(--danger);
+  font-size: 10px;
+  font-weight: 600;
+}
+
+@media (max-width: 767px) {
+  .electron-panel { margin: 10px; }
+  .shell-diagram { max-width: 300px; }
+  .element-hero-symbol { width: 56px; height: 56px; font-size: 23px; }
+  .orbital-box { width: 30px; height: 30px; }
+  .orbital-row { grid-template-columns: 36px minmax(0, 1fr) 24px; gap: 5px; padding: 4px 6px; }
+  .orbital-arrow { width: 11px; font-size: 12px; }
+  .atom-3d-canvas { max-width: 300px; }
+  .ion-mode-toggle button { padding: 4px 8px; font-size: 12px; }
+  .transfer-controls button { min-width: 28px; min-height: 28px; padding: 3px 6px; font-size: 11px; }
+  .isotope-table th, .isotope-table td { padding: 4px 6px; }
+}

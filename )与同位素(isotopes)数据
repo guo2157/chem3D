@@ -1,0 +1,5 @@
+[33ma7f91c9[m[33m ([m[1;36mHEAD[m[33m -> [m[1;32mmain[m[33m, [m[1;31morigin/main[m[33m)[m feat: 新增元素配色工具与测试，优化结构编辑器与视口渲染样式
+[33m79bdf33[m feat: 新增结构编辑器 StructureEditor，支持模板选择、元素指定、晶格参数三步创建自定义晶体结构，入口位于模型库顶部「+」按钮
+[33m57abaaa[m T10: 测试层收敛到 useStructureRegistry，structureById 标记 deprecated，53 个测试全部通过
+[33m686ba99[m T9: UI 层打通 useStructureRegistry 数据链路，ModelLibrary 和 App 从注册表获取结构，支持用户自定义结构的浏览和显示
+[33mcd4a865[m T8: 计数模块与 useStructureRegistry 集成，新增 buildCountingPhasesById 桥接函数，53 个测试全部通过
