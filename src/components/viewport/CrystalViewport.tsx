@@ -3,7 +3,8 @@ import { Check, Cuboid, Grid3X3, Pause, Play, RotateCcw, ScanLine, Tags, X } fro
 import type { CrystalStructure, PositionType } from '../../types/crystal';
 import { SceneManager } from '../../engine/SceneManager';
 import { useAppStore } from '../../store/useAppStore';
-import { elementColors, positionColors } from '../../data/structures';
+import { positionColors } from '../../data/structures';
+import { resolveElementColor } from '../../utils/elementColors';
 import { bccLesson } from '../../data/lessons';
 import { StepPlayer } from '../teaching/StepPlayer';
 import { Narration } from '../teaching/Narration';
@@ -84,8 +85,9 @@ export function CrystalViewport({ structure }: { structure: CrystalStructure }) 
     showLabels: store.showLabels,
     autoRotate: store.autoRotate,
     highContrast: store.highContrast,
+    elementColorOverrides: store.elementColorOverrides,
     focus,
-  }), [store.extension, store.displayStyle, store.coloring, store.appearancePreset, store.truncate, store.showCell, store.showBodyDiagonal, store.showFaceDiagonal, store.showAxes, store.projection, store.showLabels, store.autoRotate, store.highContrast, focus]);
+  }), [store.extension, store.displayStyle, store.coloring, store.appearancePreset, store.truncate, store.showCell, store.showBodyDiagonal, store.showFaceDiagonal, store.showAxes, store.projection, store.showLabels, store.autoRotate, store.highContrast, store.elementColorOverrides, focus]);
 
   useEffect(() => {
     if (!hostRef.current) return;
@@ -122,7 +124,7 @@ export function CrystalViewport({ structure }: { structure: CrystalStructure }) 
 
   const legendItems = store.coloring === 'element'
     ? Array.from(new Set(structure.sites.map((site) => site.element)))
-        .map((element) => ({ key: element, color: elementColors[element] ?? '#8A94A6', label: `${element} 元素` }))
+        .map((element) => ({ key: element, color: resolveElementColor(element, store.elementColorOverrides), label: `${element} 元素` }))
     : [
       { key: 'vertex', color: positionColors.vertex, label: '顶点 · 1/8' },
       { key: 'face', color: positionColors.face, label: '面心 · 1/2' },
@@ -238,7 +240,7 @@ export function CrystalViewport({ structure }: { structure: CrystalStructure }) 
         <div className="legend"><strong>{store.coloring === 'element' ? '元素图例' : '位置与贡献'}</strong>{legendItems.map((item) => <span key={item.key}><i style={{ background: item.color }} />{item.label}</span>)}</div>
       )}
       {!classroom && store.showLabels && store.selectedAtom && (
-        <div className="selected-label"><i style={{ background: elementColors[store.selectedAtom.element] }} />{store.selectedAtom.siteId} · ({store.selectedAtom.frac.join(', ')})</div>
+        <div className="selected-label"><i style={{ background: resolveElementColor(store.selectedAtom.element, store.elementColorOverrides) }} />{store.selectedAtom.siteId} · ({store.selectedAtom.frac.join(', ')})</div>
       )}
       {!classroom && !teaching && (
         <div className="quick-toolbar" aria-label="画布快捷工具">

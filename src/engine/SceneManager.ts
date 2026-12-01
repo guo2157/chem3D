@@ -2,7 +2,8 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
 import type { AppearancePreset, CameraPreset, ColoringMode, CrystalStructure, DisplayStyle, PositionType, RenderedAtom } from '../types/crystal';
-import { elementColors, elementInk, positionColors } from '../data/structures';
+import { elementInk, positionColors } from '../data/structures';
+import { resolveElementColor } from '../utils/elementColors';
 import { getElementVisualProfile, getVisualProfile } from './renderProfiles';
 import { computeNearestNeighborBonds, generateRenderedAtoms } from '../math/crystal';
 import { cellVectors, fracToCart, toWorld, cellCenter, cellCorners, cellEdges, cellFacePlanes, boundingRadius, nearestNeighborDistance, type Vec3 } from '../math/lattice';
@@ -21,6 +22,8 @@ export interface SceneOptions {
   showLabels: boolean;
   autoRotate: boolean;
   highContrast: boolean;
+  /** 元素自定义配色（按元素符号），未提供时全部使用系统默认颜色。 */
+  elementColorOverrides?: Record<string, string>;
   focus?: PositionType | 'all';
 }
 
@@ -408,7 +411,7 @@ export class SceneManager {
     const isMuted = Boolean(options.focus && options.focus !== 'all' && atom.positionType !== options.focus);
     if (isMuted) return '#94A3B8';
     return options.coloring === 'element'
-      ? elementColors[atom.element] ?? '#8A94A6'
+      ? resolveElementColor(atom.element, options.elementColorOverrides)
       : positionColors[atom.positionType];
   }
 
@@ -721,7 +724,7 @@ export class SceneManager {
       const projected = world.clone();
       projected[plane.axis] = plane.value + 0.001;
       const color = options.coloring === 'element'
-        ? elementColors[atom.element] ?? '#8A94A6'
+        ? resolveElementColor(atom.element, options.elementColorOverrides)
         : positionColors[atom.positionType];
       const discMat = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.55, side: THREE.DoubleSide, depthWrite: false });
       const disc = new THREE.Mesh(discGeo, discMat);
@@ -754,7 +757,7 @@ export class SceneManager {
       const bg = isMuted
         ? '#94A3B8'
         : options.coloring === 'element'
-          ? elementColors[atom.element] ?? '#8A94A6'
+          ? resolveElementColor(atom.element, options.elementColorOverrides)
           : positionColors[atom.positionType];
       const ink = elementInk(bg);
       const el = document.createElement('div');

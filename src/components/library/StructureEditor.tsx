@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { Atom, X, Plus, AlertCircle } from 'lucide-react';
+import { Fragment, useEffect, useRef, useState } from 'react';
+import { X, Plus, AlertCircle, Check } from 'lucide-react';
 import type { LatticeTemplateId } from '../../types/crystal';
 import { latticeTemplates, templateById } from '../../data/latticeTemplates';
 import { elementBySymbol } from '../../data/elements';
@@ -9,7 +9,6 @@ import type { StructureDraft } from '../../data/builders/buildStructure';
 
 const enabledTemplates = latticeTemplates.filter((t) => t.enabled !== false);
 
-// 常用化学教学元素（前 30 个 + 常用金属/非金属）
 const COMMON_ELEMENTS = [
   'H', 'He', 'Li', 'C', 'N', 'O', 'F', 'Ne',
   'Na', 'Mg', 'Al', 'Si', 'P', 'S', 'Cl', 'Ar',
@@ -23,7 +22,7 @@ interface Props {
 }
 
 export function StructureEditor({ onClose }: Props) {
-  const [step, setStep] = useState<'template' | 'elements' | 'params'>('template');
+  const [step, setStep] = useState<0 | 1 | 2>(0);
   const [templateId, setTemplateId] = useState<LatticeTemplateId | null>(null);
   const [elements, setElements] = useState<Record<string, string>>({});
   const [a, setA] = useState<string>('');
@@ -39,45 +38,30 @@ export function StructureEditor({ onClose }: Props) {
   const roleLabel = (role: string): string => {
     if (tmpl?.roles.length === 1) return '元素';
     const idx = tmpl?.roles.indexOf(role) ?? 0;
-    const labels = ['阳离子 A', '阴离子 B', 'F位 C'];
+    const labels = ['阳离子 A', '阴离子 B'];
     return labels[idx] || `角色 ${role}`;
   };
 
   const handleCreate = () => {
     setError('');
     if (!tmpl || !templateId) return;
-
-    // 校验元素
     for (const role of tmpl.roles) {
       const el = elements[role];
-      if (!el) {
-        setError(`请为「${roleLabel(role)}」选择元素`);
-        return;
-      }
-      if (!elementBySymbol(el)) {
-        setError(`元素「${el}」不在元素库中`);
-        return;
-      }
+      if (!el) { setError(`请为「${roleLabel(role)}」选择元素`); return; }
+      if (!elementBySymbol(el)) { setError(`元素「${el}」不在元素库中`); return; }
     }
-
     const aNum = parseFloat(a);
-    if (!Number.isFinite(aNum) || aNum <= 0 || aNum > 20) {
+    if (!Number.isFinite(aNum) || aNum < 0.5 || aNum > 20) {
       setError('晶格常数 a 需在 0.5–20 Å 范围');
       return;
     }
-
     if (tmpl.params.includes('c')) {
       const cNum = parseFloat(c);
-      if (!Number.isFinite(cNum) || cNum <= 0 || cNum > 20) {
+      if (!Number.isFinite(cNum) || cNum < 0.5 || cNum > 20) {
         setError('晶格常数 c 需在 0.5–20 Å 范围');
         return;
       }
-      if (templateId === 'hcp' && (cNum / aNum < 1.2 || cNum / aNum > 2.2)) {
-        setError('HCP 的 c/a 应在 1.2–2.2 之间');
-        return;
-      }
     }
-
     try {
       const draft: StructureDraft = {
         templateId,
@@ -94,53 +78,90 @@ export function StructureEditor({ onClose }: Props) {
     }
   };
 
+  const STEP_LABELS = ['选择模板', '指定元素', '设定参数'];
+
   return (
-    <aside className="side-panel library-panel" aria-label="新建晶体结构">
-      <div className="panel-heading">
-        <div><span className="eyebrow">新建结构</span><h2>自定义晶体结构</h2></div>
+    <aside className="side-panel editor-panel" aria-label="新建晶体结构">
+      <div className="editor-heading">
+        <div>
+          <span className="eyebrow">新建结构</span>
+          <h2>自定义晶体结构</h2>
+        </div>
         <button className="icon-button" aria-label="关闭" onClick={onClose}><X /></button>
       </div>
 
-      {/* 步骤 1：选模板 */}
-      {step === 'template' && (
-        <>
-          <p className="editor-hint">第 1 步：选择晶格模板</p>
-          <div className="template-grid">
-            {enabledTemplates.map((t) => (
-              <button
-                key={t.id}
-                className="template-card"
-                data-selected={t.id === templateId}
-                onClick={() => { setTemplateId(t.id); setElements({}); setA(''); setC(''); }}
+      {/* Stepper */}
+      <div className="editor-stepper">
+        {STEP_LABELS.map((label, idx) => (
+          <Fragment key={label}>
+            {idx > 0 && <div className="editor-step-line" />}
+            <div
+              className="editor-step-chip"
+              data-active={idx === step}
+              data-done={idx < step}
+            >
+              <span className="editor-step-num">{idx < step ? <Check size={12} /> : idx + 1}</span>
+              {label}
+            </div>
+          </Fragment>
+        ))}
+      </div>
+
+      {/* Step 0: Template */}
+      {step === 0 && (
+        <div className="editor-section">
+          <p className="editor-section-title">选择一种晶格模板开始构建</p>
+          <div className="editor-fields">
+            <div className="editor-field">
+              <label htmlFor="template-select">晶格模板</label>
+              <select
+                id="template-select"
+                value={templateId ?? ''}
+                onChange={(e) => {
+                  const id = e.target.value as LatticeTemplateId | '';
+                  setTemplateId(id === '' ? null : id);
+                  setElements({}); setA(''); setC('');
+                }}
               >
-                <Atom aria-hidden="true" />
-                <strong>{t.nameZh}</strong>
-                <small>{t.shortName}</small>
-                <span className="template-detail">
-                  {t.roles.length} 种元素 · {t.sites.length} 个位点
-                </span>
-              </button>
-            ))}
+                <option value="">-- 选择模板 --</option>
+                {enabledTemplates.map((t) => (
+                  <option key={t.id} value={t.id}>
+                    {t.nameZh}（{t.shortName}）
+                  </option>
+                ))}
+              </select>
+            </div>
           </div>
+          {tmpl && (
+            <div className="editor-preview">
+              <p className="eyebrow">模板信息</p>
+              <dl>
+                <dt>名称</dt><dd>{tmpl.nameZh}（{tmpl.shortName}）</dd>
+                <dt>位点</dt><dd>{tmpl.sites.length} 个</dd>
+                <dt>元素</dt><dd>{tmpl.roles.length} 种</dd>
+                <dt>配位数</dt><dd>{tmpl.ideal.coordinationNumber}</dd>
+              </dl>
+            </div>
+          )}
           <div className="editor-actions">
             <button
-              className="primary-button"
+              className="btn-next"
               disabled={!templateId}
-              onClick={() => setStep('elements')}
+              onClick={() => setStep(1)}
             >
               下一步：指定元素
             </button>
           </div>
-        </>
+        </div>
       )}
 
-      {/* 步骤 2：填元素 */}
-      {step === 'elements' && tmpl && (
-        <>
-          <p className="editor-hint">第 2 步：为「{tmpl.nameZh}」指定元素</p>
-          <div className="element-fields">
+      {/* Step 1: Elements */}
+      {step === 1 && tmpl && (
+        <div className="editor-section">
+          <p className="editor-section-title">为「{tmpl.nameZh}」指定元素</p>
+          <div className="editor-fields">
             {tmpl.roles.map((role) => (
-              <div key={role} className="form-field">
+              <div key={role} className="editor-field">
                 <label htmlFor={`role-${role}`}>{roleLabel(role)}</label>
                 <select
                   id={`role-${role}`}
@@ -149,14 +170,6 @@ export function StructureEditor({ onClose }: Props) {
                     setError('');
                     const el = e.target.value;
                     setElements((prev) => ({ ...prev, [role]: el }));
-                    // 自动填充参考晶格常数
-                    if (el) {
-                      const info = elementBySymbol(el);
-                      if (info?.referenceLattice && info.referenceLattice.templateId === tmpl.id) {
-                        setA(String(info.referenceLattice.a));
-                        if (info.referenceLattice.c) setC(String(info.referenceLattice.c));
-                      }
-                    }
                   }}
                 >
                   <option value="">-- 选择元素 --</option>
@@ -173,24 +186,24 @@ export function StructureEditor({ onClose }: Props) {
             ))}
           </div>
           <div className="editor-actions">
-            <button className="secondary-button" onClick={() => setStep('template')}>上一步</button>
+            <button className="btn-prev" onClick={() => setStep(0)}>上一步</button>
             <button
-              className="primary-button"
+              className="btn-next"
               disabled={!tmpl.roles.every((r) => elements[r])}
-              onClick={() => setStep('params')}
+              onClick={() => setStep(2)}
             >
               下一步：设定参数
             </button>
           </div>
-        </>
+        </div>
       )}
 
-      {/* 步骤 3：填参数 + 命名 + 创建 */}
-      {step === 'params' && tmpl && (
-        <>
-          <p className="editor-hint">第 3 步：设定晶格参数</p>
-          <div className="element-fields">
-            <div className="form-field">
+      {/* Step 2: Params + Create */}
+      {step === 2 && tmpl && (
+        <div className="editor-section">
+          <p className="editor-section-title">设定晶格参数</p>
+          <div className="editor-fields">
+            <div className="editor-field">
               <label htmlFor="param-a">晶格常数 a（Å）</label>
               <input
                 id="param-a"
@@ -204,7 +217,7 @@ export function StructureEditor({ onClose }: Props) {
               />
             </div>
             {tmpl.params.includes('c') && (
-              <div className="form-field">
+              <div className="editor-field">
                 <label htmlFor="param-c">晶格常数 c（Å）</label>
                 <input
                   id="param-c"
@@ -212,13 +225,13 @@ export function StructureEditor({ onClose }: Props) {
                   step="0.001"
                   min="0.5"
                   max="20"
-                  placeholder={`建议 c/a ≈ ${(tmpl.ideal.cOverA ?? 1.633).toFixed(3)}`}
+                  placeholder="如 5.211"
                   value={c}
                   onChange={(e) => { setError(''); setC(e.target.value); }}
                 />
               </div>
             )}
-            <div className="form-field">
+            <div className="editor-field">
               <label htmlFor="struct-name">结构名称（可选）</label>
               <input
                 id="struct-name"
@@ -238,26 +251,25 @@ export function StructureEditor({ onClose }: Props) {
           )}
 
           <div className="editor-actions">
-            <button className="secondary-button" onClick={() => setStep('elements')}>上一步</button>
-            <button className="primary-button create-button" onClick={handleCreate}>
+            <button className="btn-prev" onClick={() => setStep(1)}>上一步</button>
+            <button className="btn-next" onClick={handleCreate}>
               <Plus size={16} /> 创建结构
             </button>
           </div>
 
-          {/* 预览 */}
           <div className="editor-preview">
             <p className="eyebrow">创建预览</p>
             <dl>
               <dt>模板</dt><dd>{tmpl.nameZh}（{tmpl.shortName}）</dd>
               {tmpl.roles.map((r) => (
-                <div key={r}><dt>{roleLabel(r)}</dt><dd>{elements[r] || '—'}</dd></div>
+                <><dt key={`k-${r}`}>{roleLabel(r)}</dt><dd key={`v-${r}`}>{elements[r] || '—'}</dd></>
               ))}
               <dt>a</dt><dd>{a || '—'} Å</dd>
               {tmpl.params.includes('c') && <><dt>c</dt><dd>{c || '—'} Å</dd></>}
               <dt>名称</dt><dd>{name || '（自动生成）'}</dd>
             </dl>
           </div>
-        </>
+        </div>
       )}
     </aside>
   );

@@ -3,7 +3,8 @@ import * as Tabs from '@radix-ui/react-tabs';
 import { Calculator, ChevronRight, Copy, Eye, Focus, Gauge, Ruler, ScanLine, Sparkles, X } from 'lucide-react';
 import type { CrystalStructure } from '../../types/crystal';
 import { cellVolume, density, formatFraction, particleCount } from '../../math/crystal';
-import { elementColors } from '../../data/structures';
+import { resolveElementColor } from '../../utils/elementColors';
+import { elementBySymbol } from '../../data/elements';
 import { useAppStore } from '../../store/useAppStore';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
 import { Tip } from '../common/Tooltip';
@@ -24,6 +25,7 @@ function AtomCard() {
   const setSelectedAtom = useAppStore((state) => state.setSelectedAtom);
   const highlightSite = useAppStore((state) => state.highlightSite);
   const setHighlightSite = useAppStore((state) => state.setHighlightSite);
+  const elementColorOverrides = useAppStore((state) => state.elementColorOverrides);
   const cardRef = useRef<HTMLElement>(null);
   useEffect(() => {
     if (atom && window.matchMedia('(max-width: 767px)').matches) {
@@ -32,7 +34,7 @@ function AtomCard() {
   }, [atom?.key]);
   if (!atom) return null;
   const labels = { vertex: '顶点', edge: '棱心', face: '面心', interior: '体内' };
-  const dotColor = elementColors[atom.element] ?? 'var(--primary)';
+  const dotColor = resolveElementColor(atom.element, elementColorOverrides);
   const active = highlightSite === atom.siteId;
   return (
     <section className="atom-card" ref={cardRef}>
@@ -53,6 +55,59 @@ function AtomCard() {
         onClick={() => setHighlightSite(active ? null : atom.siteId)}
       ><Focus /> {active ? '取消高亮' : '高亮全部副本'}</button>
     </section>
+  );
+}
+
+/**
+ * 元素颜色设置：颜色按元素符号统一管理（不是按原子 ID）。
+ * 元素列表从当前 structure.sites 动态获取并去重；自定义颜色优先于系统默认配色。
+ */
+function ElementColorSettings({ structure }: { structure: CrystalStructure }) {
+  const overrides = useAppStore((state) => state.elementColorOverrides);
+  const setElementColor = useAppStore((state) => state.setElementColor);
+  const resetElementColor = useAppStore((state) => state.resetElementColor);
+  const resetElementColors = useAppStore((state) => state.resetElementColors);
+  const coloring = useAppStore((state) => state.coloring);
+
+  const elements = Array.from(new Set(structure.sites.map((site) => site.element)));
+  const hasOverrides = elements.some((el) => el in overrides);
+
+  return (
+    <div className="element-color-settings">
+      {coloring !== 'element' && (
+        <p className="teaching-note">当前为按位置着色，元素颜色预览不生效；切换为「按元素」后恢复显示，已设置的颜色会保留。</p>
+      )}
+      <ul className="element-color-list">
+        {elements.map((element) => {
+          const color = resolveElementColor(element, overrides);
+          const customized = element in overrides;
+          const nameZh = elementBySymbol(element)?.nameZh;
+          return (
+            <li key={element} className="element-color-row">
+              <span className="element-color-name"><strong>{element}</strong>{nameZh && <small>{nameZh}</small>}</span>
+              <label className="element-color-picker" aria-label={`${element} 元素颜色`}>
+                <input
+                  type="color"
+                  value={color}
+                  onChange={(event) => setElementColor(element, event.target.value)}
+                />
+                <code>{color.toUpperCase()}</code>
+              </label>
+              <button
+                className="element-color-reset"
+                disabled={!customized}
+                onClick={() => resetElementColor(element)}
+                aria-label={`恢复 ${element} 默认颜色`}
+                title="恢复默认颜色"
+              >默认</button>
+            </li>
+          );
+        })}
+      </ul>
+      {hasOverrides && (
+        <button className="secondary-action element-color-reset-all" onClick={resetElementColors}>全部恢复默认</button>
+      )}
+    </div>
   );
 }
 
@@ -84,6 +139,7 @@ export function Inspector({ structure }: { structure: CrystalStructure }) {
           <section className="control-section"><h3><Tip text="参考图质感使用高光球体、深灰金属杆件和白色背景，接近实物图片风格；标准外观沿用原有材质。外观只改变视觉样式，不影响任何晶体数据和计算。">外观</Tip></h3><Segmented label="外观" value={store.appearancePreset} onChange={store.setAppearancePreset} options={[{ value: 'standard', label: '标准' }, { value: 'reference', label: '参考图质感' }]} /></section>
           <section className="control-section"><h3><Tip text="球棍：原子画成小球、键画成短棍；堆积：原子按实际相切比例放大；骨架：只保留连线，便于观察几何结构。">显示样式</Tip></h3><Segmented label="显示样式" value={store.displayStyle} onChange={store.setDisplayStyle} options={[{ value: 'ball-stick', label: '球棍' }, { value: 'packing', label: '堆积' }, { value: 'skeleton', label: '骨架' }]} /></section>
           <section className="control-section"><h3><Tip text="按元素：不同元素不同颜色；按位置：按顶点 / 棱心 / 面心 / 体内着色，便于观察各类位置的贡献。">着色方式</Tip></h3><Segmented label="着色方式" value={store.coloring} onChange={store.setColoring} options={[{ value: 'element', label: '按元素' }, { value: 'position', label: '按位置' }]} /></section>
+          <section className="control-section"><h3><Tip text="按元素符号统一自定义颜色：同一种元素的所有原子（含扩展晶胞副本）使用同一颜色，化学键两端、图例、标签与信息卡片会同步更新。刷新页面后颜色保留。">元素颜色</Tip></h3><ElementColorSettings structure={structure} /></section>
           <section className="control-section"><h3><Tip text="沿 a、b、c 三个方向把晶胞复制成 2×2×2 或 3×3×3，观察晶体的周期性排列。">晶胞扩展</Tip></h3><Segmented label="晶胞扩展" value={store.extension} onChange={store.setExtension} options={[{ value: 1, label: '1×1×1' }, { value: 2, label: '2×2×2' }, { value: 3, label: '3×3×3' }]} /></section>
           <ToggleRow label="截断显示" hint="把被晶胞边界切开的原子按比例截断，直观看到 1/8、1/2 等贡献" value={store.truncate} onChange={store.setTruncate} />
           <ToggleRow label="原子标签" hint="在每个原子旁显示位点名称" value={store.showLabels} onChange={store.setShowLabels} />

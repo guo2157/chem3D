@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import type { AppMode, AppearancePreset, CameraPreset, ColoringMode, DisplayStyle, RenderedAtom } from '../types/crystal';
+import { isValidHexColor, loadElementColorOverrides, saveElementColorOverrides } from '../utils/elementColors';
 
 export type MeasurePair = [RenderedAtom | null, RenderedAtom | null];
 export type ProjectionPlane = 'none' | 'xy' | 'xz' | 'yz';
@@ -25,6 +26,8 @@ interface AppState {
   extension: 1 | 2 | 3;
   cameraPreset: CameraPreset;
   appearancePreset: AppearancePreset;
+  // 元素自定义配色：按元素符号统一管理（用户颜色优先于系统默认 elementColors）
+  elementColorOverrides: Record<string, string>;
   orthographic: boolean;
   selectedAtom: RenderedAtom | null;
   lessonStep: number;
@@ -61,6 +64,9 @@ interface AppState {
   setExtension: (value: 1 | 2 | 3) => void;
   setCameraPreset: (preset: CameraPreset) => void;
   setAppearancePreset: (preset: AppearancePreset) => void;
+  setElementColor: (element: string, color: string) => void;
+  resetElementColor: (element: string) => void;
+  resetElementColors: () => void;
   setOrthographic: (value: boolean) => void;
   setSelectedAtom: (atom: RenderedAtom | null) => void;
   setLessonStep: (step: number) => void;
@@ -102,6 +108,7 @@ export const useAppStore = create<AppState>((set) => ({
   extension: 1,
   cameraPreset: 'textbook',
   appearancePreset: 'standard',
+  elementColorOverrides: loadElementColorOverrides(),
   orthographic: false,
   selectedAtom: null,
   lessonStep: 0,
@@ -151,6 +158,25 @@ export const useAppStore = create<AppState>((set) => ({
   setExtension: (extension) => set({ extension, selectedAtom: null, measurePair: [null, null] }),
   setCameraPreset: (cameraPreset) => set({ cameraPreset }),
   setAppearancePreset: (appearancePreset) => set({ appearancePreset }),
+  setElementColor: (element, color) => set((state) => {
+    // 只接受合法的六位十六进制颜色，忽略非法输入
+    if (!/^[A-Za-z]{1,3}$/.test(element) || !isValidHexColor(color)) return state;
+    const elementColorOverrides = { ...state.elementColorOverrides, [element]: color };
+    saveElementColorOverrides(elementColorOverrides);
+    return { elementColorOverrides };
+  }),
+  resetElementColor: (element) => set((state) => {
+    if (!(element in state.elementColorOverrides)) return state;
+    // 删除对应 override（而不是保存默认颜色），自动恢复系统默认配色
+    const elementColorOverrides = { ...state.elementColorOverrides };
+    delete elementColorOverrides[element];
+    saveElementColorOverrides(elementColorOverrides);
+    return { elementColorOverrides };
+  }),
+  resetElementColors: () => set(() => {
+    saveElementColorOverrides({});
+    return { elementColorOverrides: {} };
+  }),
   setOrthographic: (orthographic) => set({ orthographic }),
   setSelectedAtom: (selectedAtom) => set({ selectedAtom }),
   setLessonStep: (lessonStep) => set({ lessonStep }),
